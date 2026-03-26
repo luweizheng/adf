@@ -78,6 +78,8 @@ python3 scripts/setup_default_bench.py \
 bash scripts/bench.sh baseline
 ```
 
+If `Q6` is too scan-heavy and too easy, switch to `input/q09.py`. It is much better for iterative optimization because it stresses multi-way joins, expression evaluation, grouping, and sorting.
+
 ## Notes
 
 - ADF is designed around **trajectory-first** optimization. Every iteration should save the query source, benchmark output, plans, and profiler artifacts.

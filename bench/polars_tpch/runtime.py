@@ -20,6 +20,8 @@ class TPCHContext:
         file_path = self.dataset_root / f"{name}.parquet"
         if file_path.exists():
             return file_path
+        if directory.exists():
+            return directory
         raise FileNotFoundError(f"Could not resolve TPC-H table '{name}' under {self.dataset_root}")
 
     def scan(self, name: str, columns: list[str] | tuple[str, ...] | None = None, **scan_kwargs) -> pl.LazyFrame:

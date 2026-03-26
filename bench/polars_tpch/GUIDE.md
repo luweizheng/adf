@@ -1,0 +1,70 @@
+# Polars TPC-H Benchmark
+
+Built-in benchmark for ADF. This evaluator compares an optimized Polars query against a reference implementation over TPC-H parquet data.
+
+## Query Contract
+
+The reference and solution modules must export:
+
+```python
+def build_query(ctx):
+    ...
+```
+
+- `ctx` is a `TPCHContext`.
+- Return a `polars.LazyFrame` or `polars.DataFrame`.
+
+Optional attributes:
+
+- `QUERY_NAME`
+- `SORT_BY`
+- `ATOL`
+- `RTOL`
+
+Optional hook:
+
+```python
+def normalize_result(df):
+    return df
+```
+
+## Recommended Command
+
+```bash
+python bench/polars_tpch/bench.py \
+  --ref input/reference.py \
+  --solution solution/query.py \
+  --dataset-root /Users/luweizheng/dataset/tpch/SF10 \
+  --artifacts-dir .
+```
+
+If `input/reference.py` is absent, use the original input query file as `--ref`.
+
+## Output Format
+
+Each run prints structured lines:
+
+```text
+COMPILED: True
+CORRECT: True
+RUNTIME_MS: 123.4
+REF_RUNTIME_MS: 145.6
+SPEEDUP: 1.18x
+MAX_RSS_MB: 812.0
+PROFILE_ROWS: 7
+ARTIFACTS_DIR: .
+```
+
+Additional artifacts are written to `--artifacts-dir`:
+
+- `_bench_metrics.json`
+- `_bench_profile.csv`
+- `_bench_plan_unoptimized.txt`
+- `_bench_plan_optimized.txt`
+- `_bench_ref_plan_optimized.txt`
+
+## Profiling Notes
+
+- `LazyFrame.explain()` captures plan structure before and after optimizer rewrites.
+- `LazyFrame.profile()` executes the optimized query once and returns node-level timing data.
+- Benchmark timing is measured separately with repeated executions, so profiling overhead does not distort the main runtime metric.

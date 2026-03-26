@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+solution/
+trajectory/
+_bench_*.txt
+_bench_*.csv
+_bench_*.json

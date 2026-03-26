@@ -50,7 +50,7 @@ def main() -> int:
     shutil.copy2(ref_path, input_reference_path)
 
     bench_command = (
-        f'python3 bench/polars_tpch/bench.py '
+        f'python3 -m bench.polars_tpch.bench '
         f'--ref "{input_reference_path.as_posix()}" '
         f'--solution "{solution_query_path.as_posix()}" '
         f'--dataset-root "{Path(args.dataset_root).resolve().as_posix()}" '

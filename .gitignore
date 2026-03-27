@@ -8,3 +8,8 @@ trajectory/
 _bench_*.txt
 _bench_*.csv
 _bench_*.json
+!task/**/solution/
+!task/**/solution/query.py
+task/**/__pycache__/
+task/**/scripts/bench.sh
+task/**/trajectory/

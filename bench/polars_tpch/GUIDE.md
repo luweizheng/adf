@@ -31,14 +31,21 @@ def normalize_result(df):
 ## Recommended Command
 
 ```bash
-python bench/polars_tpch/bench.py \
-  --ref input/reference.py \
-  --solution solution/query.py \
+python -m bench.polars_tpch.bench \
+  --ref task/tpch/q09/reference.py \
+  --solution task/tpch/q09/solution/query.py \
   --dataset-root /Users/luweizheng/dataset/tpch/SF10 \
-  --artifacts-dir .
+  --artifacts-dir task/tpch/q09
 ```
 
-If `input/reference.py` is absent, use the original input query file as `--ref`.
+If the task-local `reference.py` is absent, use the task's `query.py` as `--ref`.
+
+For normal task runs, prefer:
+
+```bash
+python scripts/setup_default_bench.py --task-dir task/tpch/q09 --dataset-root /Users/luweizheng/dataset/tpch/SF10
+bash task/tpch/q09/scripts/bench.sh baseline
+```
 
 ## Output Format
 

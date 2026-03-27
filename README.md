@@ -4,7 +4,7 @@ Agentic dataframe optimization for analytical workloads. ADF mirrors AKO's optim
 
 ## What You Provide
 
-- **Query** (required) - A Python module that builds a dataframe query.
+- **Task** (required) - A task directory such as `task/tpch/q09/` containing a baseline query.
 - **Reference implementation** (optional) - The correctness golden. If absent, the original query is used.
 - **Benchmark script** (optional) - Your own benchmark harness. If `bench/` is empty except for `polars_tpch/`, ADF uses the built-in Polars TPC-H evaluator.
 - **Context** (optional) - Query notes, expected bottlenecks, schema notes, or related papers.
@@ -40,12 +40,22 @@ def normalize_result(df):
 
 ```text
 adf/
-├── input/                       # Query and optional reference implementation
+├── task/
+│   └── tpch/
+│       └── q09/
+│           ├── query.py
+│           ├── reference.py
+│           ├── query.sql
+│           ├── ITERATIONS.md
+│           ├── solution/
+│           │   └── query.py
+│           ├── scripts/         # generated on demand
+│           │   └── bench.sh
+│           └── trajectory/      # generated on demand
 ├── bench/                       # Custom benchmark, or built-in polars_tpch/
-├── context/                     # Optional background material
 ├── HINTS.md
-├── ITERATIONS.md
 ├── TASK.md
+├── ITERATIONS.md                # Root template copied into new task directories
 └── bench-wrapper.sh
 ```
 
@@ -62,23 +72,29 @@ The built-in evaluator is under `bench/polars_tpch/`. It:
 
 ## Recommended Workflow
 
-1. Put the baseline query in `input/`.
-2. Run the setup helper to create `solution/` and `scripts/bench.sh`.
-3. Start the coding agent in `adf/`.
-4. Ask it to follow `TASK.md`.
-5. Point it at your TPC-H parquet root, for example `/Users/luweizheng/dataset/tpch/SF10`.
+1. Pick a task under `task/tpch/`.
+2. Initialize the task-local benchmark.
+3. Run the task baseline once.
+4. Start a fresh coding-agent session in a clean worktree.
+5. Ask it to read `TASK.md` and optimize that task.
 
 Example:
 
 ```bash
 cd adf
 python3 scripts/setup_default_bench.py \
-  --query input/example_q06.py \
+  --task-dir task/tpch/q06 \
   --dataset-root /Users/luweizheng/dataset/tpch/SF10
-bash scripts/bench.sh baseline
+bash task/tpch/q06/scripts/bench.sh baseline
 ```
 
-If `Q6` is too scan-heavy and too easy, switch to `input/q09.py`. It is much better for iterative optimization because it stresses multi-way joins, expression evaluation, grouping, and sorting.
+Recommended first comparison tasks after `q09`: `q16`, `q19`, `q21`, `q18`, `q08`.
+
+Minimal agent prompt:
+
+```text
+Read TASK.md and optimize task/tpch/q16 using the built-in Polars TPC-H benchmark on /Users/luweizheng/dataset/tpch/SF10.
+```
 
 ## Notes
 

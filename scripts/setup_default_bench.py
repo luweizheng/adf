@@ -3,19 +3,18 @@
 from __future__ import annotations
 
 import argparse
-import shutil
+import sys
 from pathlib import Path
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Initialize ADF's built-in Polars TPC-H benchmark.")
-    parser.add_argument("--query", required=True, help="Path to the baseline query module.")
+    parser.add_argument("--task-dir", required=True, help="Task directory, for example task/tpch/q09.")
     parser.add_argument("--dataset-root", required=True, help="TPC-H parquet root.")
     parser.add_argument(
         "--reference",
-        help="Optional reference query module. Defaults to the baseline query copied into input/reference.py.",
+        help="Optional reference query module. Defaults to <task-dir>/reference.py or <task-dir>/query.py.",
     )
-    parser.add_argument("--workdir", default=".", help="ADF working directory.")
     parser.add_argument("--num-perf-trials", type=int, default=5, help="Number of timed trials.")
     parser.add_argument("--num-warmup-trials", type=int, default=1, help="Number of warmup trials.")
     return parser.parse_args()
@@ -29,29 +28,35 @@ def write_bench_script(wrapper_path: Path, target_path: Path, command: str) -> N
 
 def main() -> int:
     args = parse_args()
-    root = Path(args.workdir).resolve()
-    query_path = Path(args.query).resolve()
-    ref_path = Path(args.reference).resolve() if args.reference else query_path
+    repo_root = Path(__file__).resolve().parents[1]
+    task_dir = Path(args.task_dir).resolve()
+    task_query_path = task_dir / "query.py"
+    task_reference_path = Path(args.reference).resolve() if args.reference else task_dir / "reference.py"
 
-    input_dir = root / "input"
-    solution_dir = root / "solution"
-    scripts_dir = root / "scripts"
-
-    input_dir.mkdir(parents=True, exist_ok=True)
+    task_dir.mkdir(parents=True, exist_ok=True)
+    solution_dir = task_dir / "solution"
+    scripts_dir = task_dir / "scripts"
+    trajectory_dir = task_dir / "trajectory"
     solution_dir.mkdir(parents=True, exist_ok=True)
     scripts_dir.mkdir(parents=True, exist_ok=True)
+    trajectory_dir.mkdir(parents=True, exist_ok=True)
 
-    input_query_path = input_dir / query_path.name
-    solution_query_path = solution_dir / query_path.name
-    input_reference_path = input_dir / "reference.py"
+    solution_query_path = solution_dir / "query.py"
 
-    shutil.copy2(query_path, input_query_path)
-    shutil.copy2(query_path, solution_query_path)
-    shutil.copy2(ref_path, input_reference_path)
+    if not task_query_path.exists():
+        raise SystemExit(f"Missing task baseline query: {task_query_path}")
+    if not task_reference_path.exists():
+        task_reference_path.write_text(task_query_path.read_text(encoding="utf-8"), encoding="utf-8")
+    solution_query_path.write_text(task_query_path.read_text(encoding="utf-8"), encoding="utf-8")
+
+    task_iterations_path = task_dir / "ITERATIONS.md"
+    root_iterations_path = repo_root / "ITERATIONS.md"
+    if not task_iterations_path.exists() and root_iterations_path.exists():
+        task_iterations_path.write_text(root_iterations_path.read_text(encoding="utf-8"), encoding="utf-8")
 
     bench_command = (
-        f'python3 -m bench.polars_tpch.bench '
-        f'--ref "{input_reference_path.as_posix()}" '
+        f'PYTHONPATH="{repo_root.as_posix()}:$PYTHONPATH" "{Path(sys.executable).resolve().as_posix()}" -m bench.polars_tpch.bench '
+        f'--ref "{task_reference_path.as_posix()}" '
         f'--solution "{solution_query_path.as_posix()}" '
         f'--dataset-root "{Path(args.dataset_root).resolve().as_posix()}" '
         f'--artifacts-dir "." '
@@ -59,12 +64,13 @@ def main() -> int:
         f'--num-warmup-trials {args.num_warmup_trials} '
         f'2>&1 | tee _bench_output.txt'
     )
-    write_bench_script(root / "bench-wrapper.sh", scripts_dir / "bench.sh", bench_command)
+    write_bench_script(repo_root / "bench-wrapper.sh", scripts_dir / "bench.sh", bench_command)
 
-    print(f"Initialized ADF benchmark in {root}")
-    print(f"Baseline query: {input_query_path}")
+    print(f"Initialized ADF benchmark in {task_dir}")
+    print(f"Baseline query: {task_query_path}")
     print(f"Solution query: {solution_query_path}")
-    print(f"Reference query: {input_reference_path}")
+    print(f"Reference query: {task_reference_path}")
+    print(f"Iterations log: {task_iterations_path}")
     print(f"Benchmark script: {scripts_dir / 'bench.sh'}")
     return 0
 

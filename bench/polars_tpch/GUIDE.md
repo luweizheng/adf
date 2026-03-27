@@ -43,8 +43,20 @@ If the task-local `reference.py` is absent, use the task's `query.py` as `--ref`
 For normal task runs, prefer:
 
 ```bash
-python scripts/setup_default_bench.py --task-dir task/tpch/q09 --dataset-root /Users/luweizheng/dataset/tpch/SF10
+$ADF_PYTHON scripts/setup_default_bench.py \
+  --python $ADF_PYTHON \
+  --task-dir task/tpch/q09 \
+  --dataset-root $TPCH_DATASET_ROOT
 bash task/tpch/q09/scripts/bench.sh baseline
+```
+
+`setup_default_bench.py` preserves an existing `task/.../solution/query.py` unless you pass `--reset-solution`.
+
+Recommended shell setup:
+
+```bash
+export ADF_PYTHON=$(which python3)
+export TPCH_DATASET_ROOT=/path/to/tpch/SF10
 ```
 
 ## Output Format

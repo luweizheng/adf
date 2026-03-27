@@ -22,9 +22,19 @@ This repository is for **query-level dataframe optimization**, not Polars source
 - Initialize runs with:
 
 ```bash
-/Users/luweizheng/miniconda3/bin/python3 scripts/setup_default_bench.py \
+$ADF_PYTHON scripts/setup_default_bench.py \
+  --python $ADF_PYTHON \
   --task-dir task/tpch/<query> \
-  --dataset-root /Users/luweizheng/dataset/tpch/SF10
+  --dataset-root $TPCH_DATASET_ROOT
+```
+
+- This preserves the current `task/tpch/<query>/solution/query.py`.
+- Add `--reset-solution` only when you explicitly want to restore the canonical baseline into `solution/`.
+- Recommended shell setup:
+
+```bash
+export ADF_PYTHON=$(which python3)
+export TPCH_DATASET_ROOT=/path/to/tpch/SF10
 ```
 
 - Run benchmarks with:

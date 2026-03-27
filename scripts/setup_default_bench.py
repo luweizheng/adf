@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
@@ -12,12 +13,35 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--task-dir", required=True, help="Task directory, for example task/tpch/q09.")
     parser.add_argument("--dataset-root", required=True, help="TPC-H parquet root.")
     parser.add_argument(
+        "--python",
+        help="Python executable used by the generated task-local bench.sh. Defaults to the current interpreter.",
+    )
+    parser.add_argument(
         "--reference",
         help="Optional reference query module. Defaults to <task-dir>/reference.py or <task-dir>/query.py.",
+    )
+    parser.add_argument(
+        "--reset-solution",
+        action="store_true",
+        help="Overwrite <task-dir>/solution/query.py from the canonical baseline query.",
     )
     parser.add_argument("--num-perf-trials", type=int, default=5, help="Number of timed trials.")
     parser.add_argument("--num-warmup-trials", type=int, default=1, help="Number of warmup trials.")
     return parser.parse_args()
+
+
+def resolve_python(python_arg: str | None) -> Path:
+    candidate = python_arg or sys.executable
+    if "/" in candidate or candidate.startswith("."):
+        python_path = Path(candidate).expanduser().resolve()
+        if not python_path.exists():
+            raise SystemExit(f"Python executable not found: {candidate}")
+        return python_path
+
+    resolved = shutil.which(candidate)
+    if resolved is None:
+        raise SystemExit(f"Python executable not found on PATH: {candidate}")
+    return Path(resolved).resolve()
 
 
 def write_bench_script(wrapper_path: Path, target_path: Path, command: str) -> None:
@@ -32,6 +56,7 @@ def main() -> int:
     task_dir = Path(args.task_dir).resolve()
     task_query_path = task_dir / "query.py"
     task_reference_path = Path(args.reference).resolve() if args.reference else task_dir / "reference.py"
+    bench_python = resolve_python(args.python)
 
     task_dir.mkdir(parents=True, exist_ok=True)
     solution_dir = task_dir / "solution"
@@ -47,7 +72,8 @@ def main() -> int:
         raise SystemExit(f"Missing task baseline query: {task_query_path}")
     if not task_reference_path.exists():
         task_reference_path.write_text(task_query_path.read_text(encoding="utf-8"), encoding="utf-8")
-    solution_query_path.write_text(task_query_path.read_text(encoding="utf-8"), encoding="utf-8")
+    if args.reset_solution or not solution_query_path.exists():
+        solution_query_path.write_text(task_query_path.read_text(encoding="utf-8"), encoding="utf-8")
 
     task_iterations_path = task_dir / "ITERATIONS.md"
     root_iterations_path = repo_root / "ITERATIONS.md"
@@ -55,7 +81,7 @@ def main() -> int:
         task_iterations_path.write_text(root_iterations_path.read_text(encoding="utf-8"), encoding="utf-8")
 
     bench_command = (
-        f'PYTHONPATH="{repo_root.as_posix()}:$PYTHONPATH" "{Path(sys.executable).resolve().as_posix()}" -m bench.polars_tpch.bench '
+        f'PYTHONPATH="{repo_root.as_posix()}:$PYTHONPATH" "{bench_python.as_posix()}" -m bench.polars_tpch.bench '
         f'--ref "{task_reference_path.as_posix()}" '
         f'--solution "{solution_query_path.as_posix()}" '
         f'--dataset-root "{Path(args.dataset_root).resolve().as_posix()}" '
@@ -71,6 +97,7 @@ def main() -> int:
     print(f"Solution query: {solution_query_path}")
     print(f"Reference query: {task_reference_path}")
     print(f"Iterations log: {task_iterations_path}")
+    print(f"Benchmark Python: {bench_python}")
     print(f"Benchmark script: {scripts_dir / 'bench.sh'}")
     return 0
 

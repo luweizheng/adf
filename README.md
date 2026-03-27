@@ -56,7 +56,9 @@ adf/
 ├── HINTS.md
 ├── TASK.md
 ├── ITERATIONS.md                # Root template copied into new task directories
-└── bench-wrapper.sh
+├── scripts/
+│   └── setup_default_bench.py   # shared task bench initializer
+└── bench-wrapper.sh             # shared wrapper template for generated task bench.sh
 ```
 
 ## Built-in Benchmark
@@ -82,10 +84,21 @@ Example:
 
 ```bash
 cd adf
-python3 scripts/setup_default_bench.py \
+$ADF_PYTHON scripts/setup_default_bench.py \
+  --python $ADF_PYTHON \
   --task-dir task/tpch/q06 \
-  --dataset-root /Users/luweizheng/dataset/tpch/SF10
+  --dataset-root $TPCH_DATASET_ROOT
 bash task/tpch/q06/scripts/bench.sh baseline
+```
+
+The generated `task/.../scripts/bench.sh` uses the Python executable chosen at setup time. Point `--python` at an environment that has `polars` installed.
+By default, setup preserves an existing `task/.../solution/query.py`. Pass `--reset-solution` only when you intentionally want to replace the current solution with the canonical baseline.
+
+Recommended portable shell setup:
+
+```bash
+export ADF_PYTHON=$(which python3)
+export TPCH_DATASET_ROOT=/path/to/tpch/SF10
 ```
 
 Recommended first comparison tasks after `q09`: `q16`, `q19`, `q21`, `q18`, `q08`.
@@ -93,7 +106,7 @@ Recommended first comparison tasks after `q09`: `q16`, `q19`, `q21`, `q18`, `q08
 Minimal agent prompt:
 
 ```text
-Read TASK.md and optimize task/tpch/q16 using the built-in Polars TPC-H benchmark on /Users/luweizheng/dataset/tpch/SF10.
+Read TASK.md and optimize task/tpch/q16 using the built-in Polars TPC-H benchmark on $TPCH_DATASET_ROOT.
 ```
 
 ## Notes

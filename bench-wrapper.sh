@@ -1,6 +1,6 @@
 #!/bin/bash
 # Benchmark wrapper with trajectory tracking.
-# Usage: bash scripts/bench.sh [label]
+# Usage: bash task/.../scripts/bench.sh [label]
 set -eo pipefail
 cd "$(dirname "$0")/.."
 
